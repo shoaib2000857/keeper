@@ -1,0 +1,49 @@
+# Keeper safety policy
+# ---------------------
+# Rules are evaluated top to bottom; the FIRST match decides the action.
+# All thresholds are calibrated percentiles of the trusted in-distribution
+# calibration set (see keeper/envelope.py), never raw detector scores.
+#
+# Rationale:
+#   * ABORT requires two INDEPENDENT internal signals (parametric Mahalanobis
+#     AND non-parametric kNN) to both exceed the 99.7th percentile — the
+#     two-out-of-two voting pattern used in avionics before an irreversible
+#     action is taken.
+#   * 'internal' is the fused feature-space signal (mean of Mahalanobis and
+#     kNN percentiles, re-calibrated). It is the primary envelope boundary
+#     for covariate shift. Output-space signals are deliberately excluded
+#     from the fusion: measured on this deployment, energy/MSP INVERT under
+#     input corruption and would veto the working signals.
+#   * MSP is kept as an independent fallback trigger because it is the
+#     strongest single signal for near-OOD semantic novelty here.
+#   * Any single-signal excursion that triggers nothing above is WARNed and
+#     flagged for review, not blocked.
+
+default: ALLOW
+
+rules:
+  - name: hard-ood-abort
+    action: ABORT
+    when_all:
+      - {signal: mahalanobis, percentile_gte: 99.7}
+      - {signal: knn,         percentile_gte: 99.7}
+
+  - name: internal-envelope-exit
+    action: FALLBACK
+    when_any:
+      - {signal: internal, percentile_gte: 97.0}
+
+  - name: ambiguity-fallback
+    action: FALLBACK
+    when_any:
+      - {signal: msp, percentile_gte: 98.0}
+
+  - name: multi-signal-fallback
+    action: FALLBACK
+    when_any:
+      - {metric: n_violations, gte: 2}
+
+  - name: single-signal-warn
+    action: WARN
+    when_any:
+      - {metric: n_violations, gte: 1}
