@@ -7,6 +7,9 @@ frames. Decisions, envelope readings, and audit-chain state update live.
 
 Run:   uvicorn dashboard.app:app --port 8000
 Open:  http://localhost:8000
+
+Serves the React console from web/dist when it has been built
+(cd web && npm ci && npm run build); otherwise the single-file PAGE below.
 """
 
 from __future__ import annotations
@@ -20,8 +23,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier
@@ -32,6 +36,7 @@ from keeper import (AuditLog, EnergyDetector, KeeperGuard, KNNDetector,
                     OperatingEnvelope, PolicyEngine)
 
 ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "web" / "dist"             # React console
 SEED = 7
 
 app = FastAPI(title="Keeper Live")
@@ -201,6 +206,19 @@ refresh();setInterval(refresh,4000);
 </script></body></html>"""
 
 
-@app.get("/", response_class=HTMLResponse)
-def index() -> str:
-    return PAGE
+# ------------------------------------------------------------------ console
+if (DIST / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404)
+        f = (DIST / path).resolve()
+        if path and f.is_file() and DIST.resolve() in f.parents:
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html")
+else:
+    @app.get("/", response_class=HTMLResponse)
+    def index() -> str:
+        return PAGE

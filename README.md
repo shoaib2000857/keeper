@@ -112,7 +112,31 @@ python demo/tamper_demo.py            # falsify one decision, watch the chain br
 pytest tests/ -q                      # 18 tests: tamper, fail-closed, policy, e2e
 
 pip install -e ".[dashboard]"         # fastapi, uvicorn
-uvicorn dashboard.app:app --port 8000 # live traffic-injection dashboard
+uvicorn dashboard.app:app --port 8000 # live traffic-injection console
+```
+
+## Live console
+![Keeper live console](docs/console.png)
+
+Send trusted, unseen-class, corrupted or malformed frames at the guarded classifier and watch
+each one land on the **envelope tape**: one column per request, one row per detector signal,
+shaded by calibrated percentile against its limit. The action counts, the decision log and the
+hash-chained audit log's verification state update live.
+
+`uvicorn dashboard.app:app` serves the console from `web/dist`; without a build it falls back to
+the single-file page inside `dashboard/app.py`.
+
+| Layer | Library |
+|---|---|
+| App | React 19, TypeScript, Vite |
+| Styling and components | Tailwind CSS v4, shadcn/ui (Base UI) |
+| Decision log | TanStack Table |
+| Data fetching and polling | TanStack Query |
+| Command palette | cmdk |
+| Motion, icons | Motion, lucide-react |
+
+```bash
+cd web && npm ci && npm run build   # once; or `npm run dev` on :5173 (proxies /api to :8000)
 ```
 
 ## Wrapping your own model
@@ -171,7 +195,8 @@ keeper/            library: features, detectors, envelope, policy,
 configs/           declarative safety policies (YAML)
 demo/run_demo.py   end-to-end pipeline -> assurance report + audit log
 demo/tamper_demo.py  falsification detection on the real chain
-dashboard/app.py   FastAPI live traffic-injection dashboard
+dashboard/app.py   FastAPI live traffic-injection API (+ fallback page)
+web/               React console for the dashboard
 tests/             18 tests focused on the safety properties
 ```
 
