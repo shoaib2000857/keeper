@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { motion } from "motion/react"
-import { Command as CommandIcon, Link2, Loader2, Search, ShieldAlert, ShieldCheck, Zap } from "lucide-react"
+import { Activity, Command as CommandIcon, Link2, Loader2, Search, ShieldAlert, ShieldCheck } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -111,7 +111,7 @@ export default function App() {
                 <ToggleGroup value={[burstN]} onValueChange={(v) => v[0] && setBurstN(v[0] as string)} variant="outline" size="sm">
                   {["10", "25", "50"].map((n) => <ToggleGroupItem key={n} value={n}>{n}</ToggleGroupItem>)}
                 </ToggleGroup>
-                <Button className="flex-1" onClick={burst} disabled={bursting || !d}>{bursting ? <Loader2 className="animate-spin" /> : <Zap />}Send burst</Button>
+                <Button className="flex-1" onClick={burst} disabled={bursting || !d}>{bursting ? <Loader2 className="animate-spin" /> : <Activity />}Send burst</Button>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="live" className="grid gap-0.5">
@@ -151,7 +151,7 @@ export default function App() {
               {!d ? <Skeleton className="h-48" /> : d.events.length ? <Tape events={d.events} /> : (
                 <Empty className="border border-dashed py-10">
                   <EmptyHeader>
-                    <EmptyMedia variant="icon"><Zap /></EmptyMedia>
+                    <EmptyMedia variant="icon"><Activity /></EmptyMedia>
                     <EmptyTitle>No requests yet</EmptyTitle>
                     <EmptyDescription>Send a trusted frame, or switch on live traffic, to watch the guard decide.</EmptyDescription>
                   </EmptyHeader>
@@ -182,7 +182,7 @@ export default function App() {
               {STREAMS.map((s) => <CommandItem key={s.id} onSelect={() => { fire.mutate(s.id); setPalette(false) }}>{s.label}<span className="ml-auto text-xs text-muted-foreground">{s.note}</span></CommandItem>)}
             </CommandGroup>
             <CommandGroup heading="Mixed">
-              <CommandItem onSelect={() => { setPalette(false); burst() }}><Zap />Send a burst of {burstN}</CommandItem>
+              <CommandItem onSelect={() => { setPalette(false); burst() }}><Activity />Send a burst of {burstN}</CommandItem>
               <CommandItem onSelect={() => { setLive((l) => !l); setPalette(false) }}>{live ? "Stop" : "Start"} live traffic</CommandItem>
             </CommandGroup>
           </CommandList>
